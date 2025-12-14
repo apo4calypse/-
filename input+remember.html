@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>วิเคราะห์รูปร่าง & ข้อมูลย้อนหลัง</title>
+<style>
+body{font-family:Tahoma,sans-serif;background:#f7f7f7;padding:20px;}
+.container{max-width:900px;margin:auto;background:#fff;padding:20px;border-radius:10px;}
+h1,h2{color:#e91e63;}
+label{display:block;margin-top:10px;}
+input,select{width:100%;padding:8px;margin-top:5px;}
+button{margin-top:15px;padding:12px;width:100%;background:#e91e63;color:white;border:none;border-radius:6px;font-size:16px;cursor:pointer;}
+.result, .history{margin-top:20px; background:#fff0f5; padding:15px; border-radius:10px;}
+.box{background:#ffffff; padding:10px; border-radius:8px; margin-top:10px;}
+ul{margin:5px 0 0 20px;}
+li{margin-bottom:5px;}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>วิเคราะห์รูปร่าง & ข้อมูลย้อนหลัง (ผู้หญิง)</h1>
+
+<h2>กรอกข้อมูลของคุณ</h2>
+<label>อายุ (ปี)</label><input type="number" id="age">
+<label>น้ำหนัก (กก.)</label><input type="number" id="weight">
+<label>ส่วนสูง (ซม.)</label><input type="number" id="height">
+<label>ระดับกิจกรรม</label>
+<select id="activity">
+  <option value="1.2">น้อย</option>
+  <option value="1.375">ปานกลาง</option>
+  <option value="1.55">มาก</option>
+</select>
+
+<h2>สัดส่วนร่างกาย</h2>
+<label>รอบอก (ซม.)</label><input type="number" id="bust">
+<label>รอบเอว (ซม.)</label><input type="number" id="waist">
+<label>รอบสะโพก (ซม.)</label><input type="number" id="hip">
+
+<button onclick="analyze()">วิเคราะห์ & บันทึก</button>
+
+<div class="result" id="result"></div>
+
+<h2>ข้อมูลย้อนหลังของคุณ</h2>
+<button onclick="clearHistory()">ลบข้อมูลย้อนหลังทั้งหมด</button>
+<ul id="historyList"></ul>
+</div>
+
+<script>
+// ====================== ฟังก์ชันวิเคราะห์ ======================
+function analyze(){
+    // 1. ดึงค่าจากฟอร์ม
+    let age = +document.getElementById("age").value;
+    let weight = +document.getElementById("weight").value;
+    let height = +document.getElementById("height").value;
+    let activity = +document.getElementById("activity").value;
+    let bust = +document.getElementById("bust").value;
+    let waist = +document.getElementById("waist").value;
+    let hip = +document.getElementById("hip").value;
+
+    // 2. คำนวณ BMI
+    let bmi = (weight / ((height/100)**2)).toFixed(1);
+    let bmiText = bmi < 18.5 ? "ผอม" :
+                  bmi < 23 ? "ปกติ" :
+                  bmi < 25 ? "น้ำหนักเกิน" :
+                  "อ้วน เสี่ยงต่อสุขภาพ";
+
+    // 3. วิเคราะห์รูปร่าง
+    let shape="", exercise="", advice="";
+    if(waist > bust && waist > hip){
+        shape = "🍎 แอปเปิ้ล"; 
+        exercise = "<ul><li>Plank 20–30 วิ ×3</li><li>Mountain Climber</li><li>Cardio เดินเร็ว/ปั่นจักรยาน</li></ul>"; 
+        advice="เน้นลดไขมันหน้าท้อง";
+    }else if(hip > bust){
+        shape = "🍐 ลูกแพร์"; 
+        exercise="<ul><li>Squat 15×3</li><li>Lunge</li><li>Step-up</li></ul>"; 
+        advice="กระชับสะโพกและต้นขา";
+    }else{
+        shape = "⌛ นาฬิกาทราย"; 
+        exercise="<ul><li>Cardio + Weight Training</li><li>Plank + Russian Twist</li></ul>"; 
+        advice="รักษาสมดุลร่างกาย";
+    }
+
+    // 4. คำนวณ BMR + TDEE + แคลอรี่เผาผลาญ + โปรตีน
+    let bmr = 10*weight + 6.25*height - 5*age - 161;
+    let tdee = bmr * activity;
+    let burn = tdee * 0.25; // 25% สำหรับออกกำลังกาย
+    let met = 5;
+    let minutes = (burn / (met*weight) * 60).toFixed(0);
+    let protein = (weight*1.4).toFixed(0);
+
+    // 5. แสดงผล
+    let resultHtml = `
+    <div class="box">
+    <b>BMI:</b> ${bmi} (${bmiText})<br>
+    <b>รูปร่าง:</b> ${shape}<br>
+    <b>คำแนะนำ:</b> ${advice}<br>
+    <b>ท่าออกกำลังกาย:</b> ${exercise}
+    🔥 แคลอรี่เผาผลาญ: ${burn.toFixed(0)} kcal<br>
+    ⏱️ เวลาออกกำลังกาย: ${minutes} นาที<br>
+    💪 โปรตีนที่ควรได้รับ: ${protein} กรัม
+    </div>`;
+    document.getElementById("result").innerHTML = resultHtml;
+
+    // 6. บันทึกลง LocalStorage
+    let data = {age, weight, height, bmi, shape, advice, exercise, burn, minutes, protein, date: new Date().toLocaleString()};
+    let history = JSON.parse(localStorage.getItem("fitnessHistory")) || [];
+    history.push(data);
+    localStorage.setItem("fitnessHistory", JSON.stringify(history));
+
+    // 7. อัปเดตข้อมูลย้อนหลัง
+    showHistory();
+}
+
+// ====================== ฟังก์ชันแสดงข้อมูลย้อนหลัง ======================
+function showHistory(){
+    let history = JSON.parse(localStorage.getItem("fitnessHistory")) || [];
+    let listHtml = "";
+    history.forEach(item=>{
+        listHtml += `<li>[${item.date}] BMI: ${item.bmi}, รูปร่าง: ${item.shape}, คำแนะนำ: ${item.advice}</li>`;
+    });
+    document.getElementById("historyList").innerHTML = listHtml;
+}
+
+// ====================== ฟังก์ชันลบข้อมูลย้อนหลัง ======================
+function clearHistory(){
+    if(confirm("คุณต้องการลบข้อมูลย้อนหลังทั้งหมดหรือไม่?")){
+        localStorage.removeItem("fitnessHistory");
+        showHistory();
+    }
+}
+
+// โหลดข้อมูลย้อนหลังตอนเปิดเว็บ
+window.onload = showHistory;
+</script>
+</body>
+</html>
